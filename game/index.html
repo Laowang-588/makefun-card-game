@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Golden Pond — a tiny card duel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:radial-gradient(1200px 700px at 50% -10%,#2e7d7b,#123a3f 55%,#081f23);color:#f7ecd2;min-height:100vh;overflow-x:hidden}
+.wrap{max-width:1020px;margin:0 auto;padding:14px 14px 26px;position:relative}
+h1{margin:2px 0 0;font-size:clamp(30px,5vw,50px);letter-spacing:.5px;text-align:center;color:#ffd98a;text-shadow:0 3px 18px #0009}
+.sub{text-align:center;opacity:.92;margin:2px 0 10px;font-style:italic}
+.scorebar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.pill{background:#0007;border:1px solid #ffd98a66;border-radius:99px;padding:5px 14px;font-size:15px}
+.pill b{color:#ffd98a}
+.foehand{display:flex;gap:8px;justify-content:center;margin:4px 0 8px;min-height:64px}
+.back{width:44px;height:62px;border-radius:8px;background:repeating-linear-gradient(45deg,#7a2e1d,#7a2e1d 6px,#93391f 6px,#93391f 12px);border:2px solid #ffd98a;box-shadow:0 6px 14px #0008;display:grid;place-items:center;font-size:20px;transform:rotate(-3deg)}
+.back:nth-child(even){transform:rotate(3deg) translateY(3px)}
+.arena{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch}
+.fighter{background:linear-gradient(160deg,#ffffff22,#ffffff08);border:1px solid #ffd98a55;border-radius:18px;padding:12px;text-align:center;box-shadow:0 12px 30px #0006}
+.fighter.hit{animation:shake .35s}.fighter.heal{animation:glow .5s}
+@keyframes shake{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
+@keyframes glow{50%{box-shadow:0 0 34px #8fe3a0}}
+.face{font-size:58px;line-height:1.1;filter:drop-shadow(0 8px 10px #0009)}
+.name{font-size:20px;font-weight:bold}.hpbar{height:16px;background:#0008;border-radius:99px;overflow:hidden;margin:8px 0 4px;border:1px solid #fff3}
+.hpfill{height:100%;background:linear-gradient(90deg,#e4572e,#ffb347);transition:width .45s}
+.stats{font-size:15px;opacity:.95;min-height:22px}
+.intent{margin-top:6px;display:inline-block;background:#7a2e1d;border:1px solid #ffb347;border-radius:99px;padding:3px 12px;font-size:14px}
+.vs{align-self:center;font-size:26px;color:#ffd98a;font-weight:bold}
+#log{text-align:center;min-height:48px;font-size:18px;margin:12px auto 4px;max-width:780px;line-height:1.35}
+#hand{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px;perspective:800px}
+.card{width:158px;min-height:218px;border-radius:16px;padding:12px;cursor:pointer;color:#2b1d0e;background:linear-gradient(165deg,#fff6dd,#f3d9a4);border:3px solid #b98a3e;box-shadow:0 14px 24px #0008;transition:transform .15s,box-shadow .15s;position:relative;text-align:left;font-family:inherit}
+.card:hover:not(:disabled),.card:focus-visible:not(:disabled){transform:translateY(-12px) rotate(-1deg);box-shadow:0 24px 34px #000a;outline:3px solid #7fe3ea}
+.card:disabled{opacity:.45;cursor:not-allowed}
+.card .cost{position:absolute;top:-12px;left:-12px;width:38px;height:38px;border-radius:50%;background:#1d6f77;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:bold;border:3px solid #ffd98a}
+.card .suit{position:absolute;top:8px;right:10px;font-size:15px;opacity:.75}
+.card .icon{font-size:46px;text-align:center;margin:10px 0 2px}
+.card .t{font-size:19px;font-weight:bold;text-align:center}
+.card .d{font-size:15px;line-height:1.35;margin-top:7px;text-align:center}
+.card .key{position:absolute;bottom:8px;right:10px;font-size:12px;opacity:.6}
+.card.rare{background:linear-gradient(165deg,#ffe9a8,#f7b733);border-color:#ffe08a}
+.card.def{background:linear-gradient(165deg,#dff3ff,#a8d4ea);border-color:#5b93b8}
+.controls{text-align:center;margin-top:16px}
+button.act{font-family:inherit;font-size:19px;padding:12px 30px;border-radius:99px;border:2px solid #ffd98a;background:#b3541e;color:#fff;cursor:pointer;box-shadow:0 8px 20px #0007}
+button.act:hover{background:#cf6525}button.act:disabled{opacity:.5}
+.pips{font-size:22px;letter-spacing:4px;color:#7fe3ea}
+.foot{text-align:center;opacity:.78;margin-top:14px;font-size:14px}
+.overlay{position:fixed;inset:0;background:radial-gradient(900px 600px at 50% 30%,#2e7d7bcc,#081f23ee);display:none;place-items:center;z-index:5;padding:20px}
+.overlay.show{display:grid}
+.panel{max-width:640px;text-align:center;background:linear-gradient(165deg,#fff6dd,#f3d9a4);color:#2b1d0e;border:4px solid #b98a3e;border-radius:24px;padding:34px 40px;box-shadow:0 30px 60px #000c}
+.panel .big{font-size:76px;line-height:1.1}
+.panel h2{margin:6px 0;font-size:40px}
+.panel p{font-size:17px;line-height:1.5}
+.panel .rules{text-align:left;font-size:16px;line-height:1.55;margin:14px auto;max-width:480px}
+@media(max-width:640px){.card{width:44vw;min-height:196px}.face{font-size:44px}.arena{gap:6px}.panel{padding:24px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+<h1>🦀 Golden Pond</h1>
+<div class="sub">A tiny card duel — defend the crab pond from the birds, one tide at a time.</div>
+<div class="scorebar">
+ <span class="pill">🏆 Score <b id="score">0</b></span>
+ <span class="pill">🌊 Wave <b id="wave">1 / 3</b></span>
+ <span class="pill">🂠 Deck <b id="deckN">0</b></span>
+ <span class="pill">♻️ Discard <b id="discN">0</b></span>
+ <span class="pill">🔊 <button id="sndBtn" style="background:none;border:none;color:#ffd98a;cursor:pointer;font:inherit;padding:0">sound on</button></span>
+</div>
+<div style="text-align:center;font-size:14px;opacity:.85" id="foeHandLabel">Opponent's hand</div>
+<div class="foehand" id="foeHand" aria-label="Opponent hand, face down"></div>
+<div class="arena">
+ <div class="fighter" id="heroBox"><div class="face">🦀</div><div class="name">You, Pond Keeper</div>
+  <div class="hpbar"><div class="hpfill" id="heroHp"></div></div><div class="stats" id="heroStats"></div></div>
+ <div class="vs">VS</div>
+ <div class="fighter" id="foeBox"><div class="face" id="foeFace">🦩</div><div class="name" id="foeName">Grey Heron</div>
+  <div class="hpbar"><div class="hpfill" id="foeHp"></div></div><div class="stats" id="foeStats"></div>
+  <div><span class="intent" id="intent"></span></div></div>
+</div>
+<div id="log" aria-live="polite"></div>
+<div style="text-align:center;font-size:17px">Tide energy <span class="pips" id="pips"></span> <span id="turnInfo"></span></div>
+<div id="hand"></div>
+<div class="controls"><button class="act" id="endBtn">End turn →</button></div>
+<div class="foot">Keys 1–5 play a card · Enter ends the turn · Block before the bird strikes · Golden cards are rare — save one for the finish.</div>
+</div>
+
+<div class="overlay" id="titleScr"><div class="panel">
+ <div class="big">🦀🌾🦩</div><h2>Golden Pond</h2>
+ <p>The herons have found your golden crab pond. You are its keeper —<br>all you have is a deck of pond tricks and three tides of energy.</p>
+ <div class="rules">🂡 <b>Play cards</b> from your hand; each costs tide energy (●).<br>
+ 🛡️ <b>Block</b> soaks the bird's strike — its intent is shown above it.<br>
+ 🌊 Survive <b>3 waves</b>: Heron, Egret, then the Kingfisher.<br>
+ ✨ Golden cards are rare and strong. Score grows with every wave cleared.</div>
+ <button class="act" id="startBtn">▶ Start defending</button>
+</div></div>
+
+<div class="overlay" id="endScr"><div class="panel">
+ <div class="big" id="endFace">🏆</div><h2 id="endTitle">The pond is safe!</h2>
+ <p id="endText"></p>
+ <button class="act" id="againBtn">↻ Play again</button>
+</div></div>
+
+<script>
+const WAVES=[
+ {name:'Grey Heron',face:'🦩',hp:46,intents:[7,9,9,11,13]},
+ {name:'White Egret',face:'🕊️',hp:56,intents:[9,10,12,12,15]},
+ {name:'Kingfisher',face:'🐦',hp:68,intents:[10,12,14,14,17]},
+];
+const CARDS=[
+ {id:'claw',icon:'✂️',t:'Pinch',cost:1,suit:'♠ Claw',d:'Deal 6 damage.',fn:()=>hitFoe(6)},
+ {id:'claw',icon:'✂️',t:'Pinch',cost:1,suit:'♠ Claw',d:'Deal 6 damage.',fn:()=>hitFoe(6)},
+ {id:'double',icon:'🦀',t:'Double Claw',cost:2,suit:'♠ Claw',d:'Deal 5 damage twice.',fn:()=>{hitFoe(5,true);hitFoe(5)}},
+ {id:'net',icon:'🕸️',t:'Reed Net',cost:1,suit:'♥ Reed',cls:'def',d:'Gain 7 block.',fn:()=>{S.block+=7;log('You weave a reed net. +7 block.')}},
+ {id:'net',icon:'🕸️',t:'Reed Net',cost:1,suit:'♥ Reed',cls:'def',d:'Gain 7 block.',fn:()=>{S.block+=7;log('You weave a reed net. +7 block.')}},
+ {id:'shell',icon:'🐚',t:'Shell Wall',cost:2,suit:'♥ Reed',cls:'def',d:'Gain 13 block.',fn:()=>{S.block+=13;log('A wall of shells rises. +13 block.')}},
+ {id:'tide',icon:'🌊',t:'Rising Tide',cost:1,suit:'♦ Tide',d:'Deal 4 damage, draw 1 card.',fn:()=>{hitFoe(4,true);draw(1);log('The tide rolls in. 4 damage, draw 1.')}},
+ {id:'feed',icon:'🌾',t:'Feed the Pond',cost:1,suit:'♣ Feast',d:'Heal 5 HP.',fn:()=>heal(5)},
+ {id:'trap',icon:'🪤',t:'Crab Trap',cost:2,suit:'♠ Claw',d:'Deal 11 damage.',fn:()=>hitFoe(11)},
+ {id:'mud',icon:'🫧',t:'Mud Splash',cost:1,suit:'♦ Tide',d:'Deal 3 damage. Bird strikes for 3 less.',fn:()=>{hitFoe(3,true);S.intent=Math.max(0,S.intent-3);log('Mud in its eyes! Its strike weakens by 3.')}},
+ {id:'gold',icon:'✨',t:'Golden Crab',cost:2,suit:'★ Gold',rare:1,d:'Deal 8 damage and heal 6.',fn:()=>{hitFoe(8,true);heal(6,true);log('The golden crab strikes! 8 damage, +6 HP.')}},
+ {id:'storm',icon:'⛈️',t:'Storm Surge',cost:3,suit:'★ Gold',rare:1,d:'Deal 17 damage.',fn:()=>hitFoe(17)},
+ {id:'feast',icon:'🍚',t:'Harvest Feast',cost:2,suit:'♣ Feast',d:'Heal 9, gain 5 block.',fn:()=>{heal(9,true);S.block+=5;log('A harvest feast. +9 HP, +5 block.')}},
+ {id:'moon',icon:'🌕',t:'Moon Tide',cost:0,suit:'♦ Tide',d:'Gain 1 energy, draw 1 card.',fn:()=>{S.energy+=1;draw(1);log('Moonlight on the water. +1 energy, draw 1.')}},
+];
+let S, sound=true;
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){
+ S={hero:36,heroMax:36,block:0,energy:3,turn:1,wave:0,score:0,over:false,busy:false,started:true,
+    deck:shuffle(CARDS.map(c=>({...c}))),hand:[],discard:[],intent:0,foeCards:4};
+ setWave(0);draw(5);nextIntent();
+ log('The '+WAVES[0].name+' circles above the golden pond. Your move, Keeper.');
+ $('titleScr').classList.remove('show');$('endScr').classList.remove('show');
+ render();
+}
+function setWave(w){const f=WAVES[w];S.wave=w;S.foe=f.hp;S.foeMax=f.hp;S.foeCards=3+w;
+ $('foeFace').textContent=f.face;$('foeName').textContent=f.name;}
+function draw(n){for(let i=0;i<n;i++){if(!S.deck.length){S.deck=shuffle(S.discard);S.discard=[]}if(S.deck.length&&S.hand.length<7)S.hand.push(S.deck.pop())}}
+function nextIntent(){const f=WAVES[S.wave];S.intent=f.intents[Math.floor(Math.random()*f.intents.length)]+(S.turn>7?2:0)}
+function log(m){$('log').textContent=m}
+function flash(id,cls){const e=$(id);e.classList.remove(cls);void e.offsetWidth;e.classList.add(cls)}
+function beep(f){if(!sound)return;try{const ctx=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.1,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.18);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.2)}catch(e){}}
+function hitFoe(n,quiet){S.foe=Math.max(0,S.foe-n);S.score+=n*10;flash('foeBox','hit');beep(180);
+ if(!quiet)log('Pinch! The '+WAVES[S.wave].name+' takes '+n+' damage.');checkWave()}
+function heal(n,quiet){S.hero=Math.min(S.heroMax,S.hero+n);flash('heroBox','heal');beep(660);
+ if(!quiet)log('The pond restores you. +'+n+' HP.')}
+function checkWave(){
+ if(S.foe>0||S.over)return;
+ S.score+=250*(S.wave+1);
+ if(S.wave>=WAVES.length-1){S.over=true;beep(880);
+  showEnd(true,'🏆','The pond is safe!','All three birds retreat over the reeds. The golden crabs glow in the shallows.<br><b>Final score: '+S.score+'</b> · finished on turn '+S.turn+' with '+S.hero+' HP left.');}
+ else{const next=WAVES[S.wave+1];S.hero=Math.min(S.heroMax,S.hero+6);setWave(S.wave+1);nextIntent();beep(740);
+  log('Wave cleared! +6 HP. A '+next.name+' swoops in — '+next.hp+' HP.');}
+}
+function showEnd(win,face,title,html){
+ $('endFace').textContent=face;$('endTitle').textContent=title;$('endText').innerHTML=html;
+ $('endScr').classList.add('show');render();}
+function play(i){
+ if(!S||S.over||S.busy)return;const c=S.hand[i];if(!c||c.cost>S.energy)return;
+ S.energy-=c.cost;S.hand.splice(i,1);S.discard.push(c);c.fn();render();
+}
+function endTurn(){
+ if(!S||S.over||S.busy)return;S.busy=true;render();
+ log('The '+WAVES[S.wave].name+' dives for '+S.intent+'…');
+ setTimeout(()=>{
+   const through=Math.max(0,S.intent-S.block);
+   S.hero=Math.max(0,S.hero-through);flash('heroBox','hit');beep(140);
+   if(S.hero<=0){S.over=true;S.busy=false;beep(120);
+     showEnd(false,'🌧️','The pond falls…','The '+WAVES[S.wave].name+' takes the golden pond — this time.<br><b>Score: '+S.score+'</b> · reached wave '+(S.wave+1)+' of 3 on turn '+S.turn+'.');return;}
+   log(through>0?('It strikes through for '+through+' damage.'):'Your block holds. No damage!');
+   S.block=0;S.turn++;S.energy=3;S.score+=5;
+   S.discard.push(...S.hand);S.hand=[];draw(5);nextIntent();S.busy=false;render();
+ },650);
+}
+function render(){
+ if(!S)return;
+ $('heroHp').style.width=(100*S.hero/S.heroMax)+'%';
+ $('foeHp').style.width=(100*S.foe/S.foeMax)+'%';
+ $('heroStats').textContent='❤️ '+S.hero+'/'+S.heroMax+(S.block?'  ·  🛡️ '+S.block+' block':'');
+ $('foeStats').textContent='❤️ '+S.foe+'/'+S.foeMax;
+ $('intent').textContent='⚔️ strikes for '+S.intent+' next';
+ $('score').textContent=S.score;$('wave').textContent=(S.wave+1)+' / 3';
+ $('deckN').textContent=S.deck.length;$('discN').textContent=S.discard.length;
+ $('foeHandLabel').textContent=WAVES[S.wave].name+"'s hand ("+S.foeCards+' cards, face down)';
+ $('foeHand').innerHTML='🪶'.repeat(0)+Array.from({length:S.foeCards},()=>'<div class="back">🪶</div>').join('');
+ $('pips').textContent='●'.repeat(Math.min(S.energy,6))+'○'.repeat(Math.max(0,3-S.energy));
+ $('turnInfo').textContent='· Turn '+S.turn;
+ const hand=$('hand');hand.innerHTML='';
+ S.hand.forEach((c,i)=>{
+   const b=document.createElement('button');b.className='card'+(c.rare?' rare':'')+(c.cls?' '+c.cls:'');
+   b.disabled=c.cost>S.energy||S.over||S.busy;
+   b.setAttribute('aria-label',c.t+', cost '+c.cost+'. '+c.d);
+   b.innerHTML='<span class="cost">'+c.cost+'</span><span class="suit">'+c.suit+'</span><div class="icon">'+c.icon+'</div><div class="t">'+c.t+'</div><div class="d">'+c.d+'</div><span class="key">key '+(i+1)+'</span>';
+   b.onclick=()=>play(i);hand.appendChild(b);
+ });
+ $('endBtn').disabled=S.busy||S.over;
+}
+$('endBtn').onclick=endTurn;
+$('startBtn').onclick=start;
+$('againBtn').onclick=start;
+$('sndBtn').onclick=()=>{sound=!sound;$('sndBtn').textContent=sound?'sound on':'sound off'};
+document.addEventListener('keydown',e=>{
+ if($('titleScr').classList.contains('show')||$('endScr').classList.contains('show')){
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();start()}return;}
+ if(e.key>='1'&&e.key<='7')play(+e.key-1);
+ else if(e.key==='Enter')endTurn();
+});
+// Deterministic screenshot scenes: ?shot=title|play|win|lose
+const shot=new URLSearchParams(location.search).get('shot');
+start();
+if(shot==='title'){$('titleScr').classList.add('show');}
+else if(shot==='play'){
+ S.hand=[{...CARDS[10]},{...CARDS[0]},{...CARDS[3]},{...CARDS[8]},{...CARDS[11]}];
+ S.foe=31;S.hero=27;S.block=7;S.energy=2;S.score=640;S.turn=4;S.intent=11;S.foeCards=4;
+ log('The golden crab is in hand. Block is up — finish it, Keeper.');render();}
+else if(shot==='win'){S.score=2840;S.turn=16;S.hero=19;S.wave=2;S.foe=0;S.over=true;
+ showEnd(true,'🏆','The pond is safe!','All three birds retreat over the reeds. The golden crabs glow in the shallows.<br><b>Final score: 2840</b> · finished on turn 16 with 19 HP left.');}
+else if(shot==='lose'){S.score=910;S.turn=9;S.hero=0;S.wave=1;S.over=true;
+ showEnd(false,'🌧️','The pond falls…','The White Egret takes the golden pond — this time.<br><b>Score: 910</b> · reached wave 2 of 3 on turn 9.');}
+else{$('titleScr').classList.add('show');}
+</script></body></html>
