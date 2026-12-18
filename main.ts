@@ -1,4 +1,6 @@
 // Golden Pond — a tiny card duel, a make.fun entry (Node 22, standard library only).
+// Revised after playtest: clearer wave pacing and telegraphed bird intent for fairer duels.
+// Second revision: golden cards stay rare but decisive, keeping a 3-energy turn readable.
 // Defend the golden crab pond through three waves of birds (Heron, Egret, Kingfisher) with a
 // 14-card deck: claw attacks, reed-net block, tide draws, feasts and rare golden cards, played
 // against the bird's telegraphed strike with 3 tide energy a turn. Title screen, opponent hand,
